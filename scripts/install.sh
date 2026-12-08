@@ -1,9 +1,9 @@
 #!/bin/sh
 # Install or update pomodoro from the latest GitHub release.
-#   curl -fsSL https://raw.githubusercontent.com/K1loWatt/pomodoro/main/scripts/install.sh | sh
+#   curl -fsSL https://raw.githubusercontent.com/K1loWatt/pomo/main/scripts/install.sh | sh
 set -eu
 
-REPO="K1loWatt/pomodoro"
+REPO="K1loWatt/pomo"
 INSTALL_DIR="${POMODORO_INSTALL_DIR:-$HOME/.local/bin}"
 BIN_PATH="$INSTALL_DIR/pomodoro"
 
