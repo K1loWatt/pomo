@@ -1,6 +1,6 @@
 [package]
 name = "pomodoro"
-version = "0.1.0"
+version = "0.2.0"
 edition = "2024"
 description = "Configurable Pomodoro timer TUI with an analog clock"
 license = "MIT"
@@ -11,6 +11,7 @@ crossterm = "0.28"
 serde = { version = "1", features = ["derive"] }
 toml = "0.8"
 dirs = "5"
+notify-rust = "4"
 
 [profile.release]
 lto = true

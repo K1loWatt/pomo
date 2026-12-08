@@ -25,13 +25,14 @@ pub enum Screen {
 }
 
 /// Rows of the settings panel.
-pub const FIELDS: [&str; 6] = [
+pub const FIELDS: [&str; 7] = [
     "Focus length",
     "Short break",
     "Long break",
     "Rounds before long break",
     "Auto-start next phase",
-    "Bell when phase ends",
+    "Popup notification",
+    "Sound",
 ];
 
 pub struct App {
@@ -46,7 +47,8 @@ pub struct App {
     deadline: Option<Instant>,
     /// Time left while paused.
     left: Duration,
-    ring: bool,
+    /// (finished, next) set when a phase ends on its own.
+    done: Option<(Phase, Phase)>,
     /// Phase was untouched (full and paused) when settings opened.
     fresh: bool,
 }
@@ -63,7 +65,7 @@ impl App {
             quit: false,
             deadline: None,
             left: Duration::ZERO,
-            ring: false,
+            done: None,
             fresh: true,
         };
         app.left = app.total();
@@ -117,6 +119,7 @@ impl App {
     }
 
     fn next_phase(&mut self, finished: bool) {
+        let prev = self.phase;
         self.phase = match self.phase {
             Phase::Focus => {
                 if finished {
@@ -133,11 +136,13 @@ impl App {
         self.left = self.total();
         let auto = finished && self.config.auto_start;
         self.deadline = auto.then(|| Instant::now() + self.left);
-        self.ring = finished && self.config.bell;
+        if finished {
+            self.done = Some((prev, self.phase));
+        }
     }
 
-    pub fn take_ring(&mut self) -> bool {
-        std::mem::take(&mut self.ring)
+    pub fn take_done(&mut self) -> Option<(Phase, Phase)> {
+        self.done.take()
     }
 
     // ---- settings panel ----
@@ -151,7 +156,8 @@ impl App {
             2 => format!("{} min", c.long_break_min),
             3 => c.rounds_before_long.to_string(),
             4 => onoff(c.auto_start),
-            _ => onoff(c.bell),
+            5 => onoff(c.notification),
+            _ => onoff(c.sound),
         }
     }
 
@@ -164,7 +170,8 @@ impl App {
             2 => step(&mut c.long_break_min),
             3 => step(&mut c.rounds_before_long),
             4 => c.auto_start = !c.auto_start,
-            _ => c.bell = !c.bell,
+            5 => c.notification = !c.notification,
+            _ => c.sound = !c.sound,
         }
         self.config = self.config.clone().clamped();
     }
@@ -184,7 +191,11 @@ impl App {
         // A phase that hadn't started takes the new length; a paused one is capped to it.
         if !self.running() {
             let total = self.total();
-            self.left = if self.fresh { total } else { self.left.min(total) };
+            self.left = if self.fresh {
+                total
+            } else {
+                self.left.min(total)
+            };
         }
     }
 }

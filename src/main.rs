@@ -1,11 +1,12 @@
 mod app;
 mod config;
+mod notify;
 mod ui;
 
 use app::{App, FIELDS, Screen};
 use config::Config;
 use crossterm::event::{self, Event, KeyCode, KeyEventKind};
-use std::{io::Write, time::Duration};
+use std::time::Duration;
 
 fn main() -> std::io::Result<()> {
     if std::env::args().any(|a| a == "--version" || a == "-V") {
@@ -19,9 +20,8 @@ fn main() -> std::io::Result<()> {
     let result = (|| -> std::io::Result<()> {
         while !app.quit {
             app.tick();
-            if app.take_ring() {
-                print!("\x07");
-                std::io::stdout().flush()?;
+            if let Some((finished, next)) = app.take_done() {
+                notify::phase_done(finished, next, app.config.notification, app.config.sound);
             }
             terminal.draw(|f| ui::draw(f, &app))?;
 
@@ -61,6 +61,12 @@ fn handle_key(app: &mut App, key: KeyCode) {
             KeyCode::Left | KeyCode::Char('h') | KeyCode::Char('-') => app.adjust(-1),
             KeyCode::Right | KeyCode::Char('l') | KeyCode::Char('+') => app.adjust(1),
             KeyCode::Char('d') => app.config = Config::default(),
+            KeyCode::Char('t') => notify::phase_done(
+                app::Phase::Focus,
+                app::Phase::ShortBreak,
+                app.config.notification,
+                app.config.sound,
+            ),
             _ => {}
         },
     }

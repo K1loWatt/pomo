@@ -9,7 +9,8 @@ pub struct Config {
     pub long_break_min: u32,
     pub rounds_before_long: u32,
     pub auto_start: bool,
-    pub bell: bool,
+    pub notification: bool,
+    pub sound: bool,
 }
 
 impl Default for Config {
@@ -20,7 +21,8 @@ impl Default for Config {
             long_break_min: 15,
             rounds_before_long: 4,
             auto_start: false,
-            bell: true,
+            notification: true,
+            sound: true,
         }
     }
 }
@@ -46,7 +48,10 @@ impl Config {
         if let Some(dir) = path.parent() {
             fs::create_dir_all(dir)?;
         }
-        fs::write(path, toml::to_string_pretty(self).map_err(io::Error::other)?)
+        fs::write(
+            path,
+            toml::to_string_pretty(self).map_err(io::Error::other)?,
+        )
     }
 
     pub fn clamped(mut self) -> Self {
